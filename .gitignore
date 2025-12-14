@@ -1,0 +1,20 @@
+# Node.js dependencies
+frontend/node_modules/
+backend/node_modules/
+
+# Logs
+*.log
+
+# OS junk files
+.DS_Store
+Thumbs.db
+
+# Ignore uploaded and processed videos
+backend/uploads/
+backend/processed/
+
+# VS Code settings
+.vscode/
+
+# Environment files
+.env

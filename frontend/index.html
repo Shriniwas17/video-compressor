@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Upload & Compression</title>
+<style>
+body { font-family: 'Poppins', sans-serif; background:#222; color:#fff; display:flex; justify-content:center; min-height:100vh; padding:20px; }
+.container { width:900px; background: rgba(255,255,255,0.05); padding:30px; border-radius:20px; backdrop-filter:blur(10px);}
+.upload-box { padding:20px; border:2px dashed rgba(255,255,255,0.3); border-radius:15px; cursor:pointer; margin-bottom:20px;}
+.upload-box:hover { border-color:#00c6ff; background:rgba(0,198,255,0.1);}
+input[type="file"] { display:none; }
+video { width:100%; border-radius:12px; margin-top:10px; }
+.preview-label { font-weight:600; color:#00c6ff; margin-top:10px; }
+.status { margin-top:10px; font-weight:600; color:#ffcc00; }
+.error { color:#ff4444; }
+.progress-bar { height:10px; background:#00c6ff; border-radius:5px; width:0; transition: width 0.3s; margin-top:5px; }
+.sections { display:flex; gap:20px; flex-wrap:wrap; }
+.section { flex:1; min-width:400px;}
+.section h3 { color:#00ffcc;}
+.video-block { border:1px solid rgba(255,255,255,0.2); padding:10px; margin-bottom:15px; border-radius:10px;}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Video Upload & Compression</h2>
+  <label class="upload-box" for="videoInput"><p>Click here to select video(s) 🎥</p></label>
+  <input type="file" id="videoInput" accept="video/*" multiple>
+  <div class="sections">
+    <div class="section">
+      <h3>Uploaded Videos</h3>
+      <div id="uploadPreviews"></div>
+    </div>
+    <div class="section">
+      <h3>Compressed Videos</h3>
+      <div id="compressedPreviews"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const input = document.getElementById("videoInput");
+const uploadPreviews = document.getElementById("uploadPreviews");
+const compressedPreviews = document.getElementById("compressedPreviews");
+
+input.addEventListener("change", () => {
+  const files = Array.from(input.files);
+  if (!files.length) return;
+
+  uploadPreviews.innerHTML = "";
+  compressedPreviews.innerHTML = "";
+
+  files.forEach(file => {
+    
+    const uploadBlock = document.createElement("div");
+    uploadBlock.className = "video-block";
+
+    const label = document.createElement("p");
+    label.textContent = `Original - ${(file.size/1024/1024).toFixed(2)} MB`;
+    label.className = "preview-label";
+
+    const video = document.createElement("video");
+    video.src = URL.createObjectURL(file);
+    video.controls = true;
+
+    const status = document.createElement("p");
+    status.textContent = "Compression in progress...";
+    status.className = "status";
+
+    const progressBar = document.createElement("div");
+    progressBar.className = "progress-bar";
+
+    uploadBlock.append(label, video, status, progressBar);
+    uploadPreviews.appendChild(uploadBlock);
+
+    const formData = new FormData();
+    formData.append("video", file);
+
+    fetch("http://localhost:5000/upload", { method: "POST", body: formData })
+      .then(res => res.json())
+      .then(data => {
+        status.textContent = "Compression completed!";
+        progressBar.style.width = "100%";
+
+        const compressedBlock = document.createElement("div");
+        compressedBlock.className = "video-block";
+
+        const compressedVideo = document.createElement("video");
+        compressedVideo.src = data.compressed;
+        compressedVideo.controls = true;
+
+        fetch(data.compressed, { method: "HEAD" })
+          .then(headRes => {
+            const size = headRes.headers.get("content-length");
+            const mb = (size/1024/1024).toFixed(2);
+            const reduction = ((file.size - size)/file.size*100).toFixed(1);
+
+            const label = document.createElement("p");
+            label.textContent = `Compressed - ${mb} MB (${reduction}% smaller)`;
+            label.className = "preview-label";
+
+            compressedBlock.append(label, compressedVideo);
+            compressedPreviews.appendChild(compressedBlock);
+          });
+      })
+      .catch(err => {
+        status.textContent = "Compression failed!";
+        status.className = "error";
+        console.error(err);
+      });
+  });
+});
+</script>
+
+</body>
+</html>
